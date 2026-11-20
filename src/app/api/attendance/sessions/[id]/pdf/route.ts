@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { parseAttendanceRecords } from '@/lib/attendance';
+import { isAttendanceOrari, parseAttendanceRecords } from '@/lib/attendance';
+import { attendanceSessionTitle } from '@/lib/attendanceSession';
+import { getAttendanceLang } from '@/lang/attendance';
 import { buildPracticeAttendancePdfBytes, slugifyAttendanceFilename } from '@/lib/practiceAttendancePdf';
 
 export const dynamic = 'force-dynamic';
@@ -34,14 +36,17 @@ export async function GET(
       }))
       .sort((a, b) => a.name.localeCompare(b.name, 'sq'));
 
+    const attendanceL = getAttendanceLang('sq');
+    const fileLabel = attendanceSessionTitle(session);
+    const groupLine = isAttendanceOrari(session.orari) ? fileLabel : attendanceL.pdfTeamLine(session.teamName);
     const bytes = await buildPracticeAttendancePdfBytes({
-      teamName: session.teamName,
+      groupLine,
       dateKey: session.dateKey,
       recordedAt: session.updatedAt,
       rows,
     });
 
-    const filename = slugifyAttendanceFilename(session.teamName, session.dateKey);
+    const filename = slugifyAttendanceFilename(fileLabel, session.dateKey);
     const asciiName = filename.replace(/[^\x20-\x7E]/g, '_');
 
     return new NextResponse(Buffer.from(bytes), {

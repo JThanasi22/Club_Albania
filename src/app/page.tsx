@@ -80,6 +80,7 @@ interface Player {
   phone: string | null;
   idNumber?: string | null;
   team: string | null;
+  orari?: number | null;
   jerseyNumber: number | null;
   photo: string | null;
   joinDate: string;
@@ -329,7 +330,7 @@ export default function VolleyballTeamManager() {
   const [addMatchModalOpen, setAddMatchModalOpen] = useState(false);
   const [addMatchOurTeam, setAddMatchOurTeam] = useState(TEAMS[0]);
   const [createAttendanceModalOpen, setCreateAttendanceModalOpen] = useState(false);
-  const [createAttendanceTeam, setCreateAttendanceTeam] = useState(TEAMS[0]);
+  const [createAttendanceOrari, setCreateAttendanceOrari] = useState<'1' | '2'>('1');
   const [createAttendanceDate, setCreateAttendanceDate] = useState(() =>
     new Date().toISOString().split('T')[0],
   );
@@ -382,6 +383,7 @@ export default function VolleyballTeamManager() {
     phone: '',
     idNumber: '',
     team: '',
+    orari: '',
     jerseyNumber: '',
     joinDate: new Date().toISOString().split('T')[0],
     dateOfBirth: '',
@@ -1006,6 +1008,7 @@ export default function VolleyballTeamManager() {
       phone: '',
       idNumber: '',
       team: '',
+      orari: '',
       jerseyNumber: '',
       joinDate: seasonDateKey,
       dateOfBirth: '',
@@ -1029,6 +1032,7 @@ export default function VolleyballTeamManager() {
       phone: registration.phone || '',
       idNumber: '',
       team: teamForDateOfBirth(dateInputFromValue(registration.dateOfBirth)) ?? '',
+      orari: '',
       jerseyNumber: '',
       joinDate: seasonDateKey,
       dateOfBirth: dateInputFromValue(registration.dateOfBirth),
@@ -1048,6 +1052,7 @@ export default function VolleyballTeamManager() {
       phone: player.phone || '',
       idNumber: player.idNumber || '',
       team: player.team || '',
+      orari: player.orari === 1 || player.orari === 2 ? String(player.orari) : '',
       jerseyNumber: player.jerseyNumber?.toString() || '',
       joinDate: new Date(player.joinDate).toISOString().split('T')[0],
       dateOfBirth: player.dateOfBirth
@@ -1200,7 +1205,7 @@ export default function VolleyballTeamManager() {
   };
 
   const resetCreateAttendanceForm = () => {
-    setCreateAttendanceTeam(TEAMS[0]);
+    setCreateAttendanceOrari('1');
     setCreateAttendanceDate(seasonDateKey);
     setCreateAttendanceTime(tiraneTimeHmNow());
   };
@@ -1213,7 +1218,7 @@ export default function VolleyballTeamManager() {
     }
     setCreateAttendanceModalOpen(false);
     setAttendanceFlowBootstrap({
-      teamName: createAttendanceTeam,
+      orari: createAttendanceOrari === '2' ? 2 : 1,
       dateKey: createAttendanceDate,
       sessionAt: sessionDate.toISOString(),
     });
@@ -1699,7 +1704,6 @@ export default function VolleyballTeamManager() {
                 className="hidden sm:flex"
                 onClick={() => {
                   resetCreateAttendanceForm();
-                  setCreateAttendanceTeam(teamRows[0]?.[0] ?? TEAMS[0]);
                   setCreateAttendanceModalOpen(true);
                 }}
               >
@@ -2247,6 +2251,7 @@ export default function VolleyballTeamManager() {
                               </div>
                               <div className="mt-1 text-sm text-gray-500 space-y-1">
                                 {player.team && <p>📍 {player.team}</p>}
+                                <p>{pl.orariLabel}: {player.orari === 1 || player.orari === 2 ? player.orari : pl.orariNone}</p>
                                 {player.jerseyNumber && <p>👕 Nr. {player.jerseyNumber}</p>}
                                 {player.dateOfBirth && (
                                   <p>Datelindja: {formatDateDisplay(player.dateOfBirth)}</p>
@@ -2334,6 +2339,7 @@ export default function VolleyballTeamManager() {
                           <TableHead>Foto</TableHead>
                           <TableHead>Emri</TableHead>
                           <TableHead>Ekipi</TableHead>
+                          <TableHead>{pl.orariLabel}</TableHead>
                           <TableHead>Numri</TableHead>
                           <TableHead>Datelindja</TableHead>
                           <TableHead>Kontakti</TableHead>
@@ -2359,6 +2365,7 @@ export default function VolleyballTeamManager() {
                               {player.name}
                             </TableCell>
                             <TableCell>{player.team || '-'}</TableCell>
+                            <TableCell>{player.orari === 1 || player.orari === 2 ? player.orari : '-'}</TableCell>
                             <TableCell>{player.jerseyNumber || '-'}</TableCell>
                             <TableCell className="whitespace-nowrap">
                               {player.dateOfBirth ? formatDateDisplay(player.dateOfBirth) : '-'}
@@ -2878,16 +2885,13 @@ export default function VolleyballTeamManager() {
           <div className="grid gap-4 py-2">
             <div className="space-y-2">
               <Label>{attendanceL.chooseTeam}</Label>
-              <Select value={createAttendanceTeam} onValueChange={setCreateAttendanceTeam}>
+              <Select value={createAttendanceOrari} onValueChange={(value) => setCreateAttendanceOrari(value === '2' ? '2' : '1')}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {TEAMS.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {t}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value="1">{attendanceL.orariName(1)}</SelectItem>
+                  <SelectItem value="2">{attendanceL.orariName(2)}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -3291,6 +3295,22 @@ export default function VolleyballTeamManager() {
                 </Select>
               </div>
               <div className="space-y-2">
+                <Label htmlFor="orari">{pl.orariLabel}</Label>
+                <Select
+                  value={playerForm.orari || 'none'}
+                  onValueChange={(value) => setPlayerForm({ ...playerForm, orari: value === 'none' ? '' : value })}
+                >
+                  <SelectTrigger id="orari">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">{pl.orariNone}</SelectItem>
+                    <SelectItem value="1">1</SelectItem>
+                    <SelectItem value="2">2</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
                 <Label htmlFor="jerseyNumber">Numri i Fanellës</Label>
                 <Input
                   id="jerseyNumber"
@@ -3401,6 +3421,9 @@ export default function VolleyballTeamManager() {
                 <div>
                   <h3 className="text-xl font-semibold">{viewingPlayer.name}</h3>
                   <p className="text-gray-500">{viewingPlayer.team || 'Pa ekip të caktuar'}</p>
+                  <p className="text-sm text-gray-500">
+                    {pl.orariLabel}: {viewingPlayer.orari === 1 || viewingPlayer.orari === 2 ? viewingPlayer.orari : pl.orariNone}
+                  </p>
                   {viewingPlayer.jerseyNumber && (
                     <Badge className="mt-1">#{viewingPlayer.jerseyNumber}</Badge>
                   )}

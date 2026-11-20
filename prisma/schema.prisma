@@ -18,6 +18,7 @@ model Player {
   idNumber        String?   // personal ID card number; unique when set, via a partial index
   team            String?   // e.g., "U20", "U18", "U16", "U14", "U12", "U10"
   teamAuto        Boolean?  // true = team follows date of birth each season; false = set by hand; null = not yet checked
+  orari           Int?      // 1 or 2; attendance group only. Empty players are left off both rosters.
   jerseyNumber    Int?
   photo           String?   // Cloudinary URL
   joinDate        DateTime  @default(now())
@@ -92,6 +93,7 @@ model TeamMatch {
 model PracticeAttendance {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
   teamName    String
+  orari       Int?     // 1 or 2 for new sessions. Null keeps an older session grouped by age-group team.
   dateKey     String
   sessionDate DateTime
   records     Json

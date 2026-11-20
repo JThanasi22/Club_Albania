@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { parseContractEndDateInput } from '@/lib/contractEndDate';
 import { resolvePlayerTeam } from '@/lib/ageGroups';
+import { parsePlayerOrari } from '@/lib/attendance';
+import { getPlayersLang } from '@/lang/players';
 import { duplicateIdNumberMessage, ensureIdNumberIndex, parseIdNumberInput } from '@/lib/playerIdNumber';
 
 export async function GET(
@@ -40,7 +42,7 @@ export async function PUT(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { name, email, phone, idNumber, team, jerseyNumber, photo, joinDate, dateOfBirth, contractEndDate, active, totalPayment, paymentHistory } = body;
+    const { name, email, phone, idNumber, team, orari, jerseyNumber, photo, joinDate, dateOfBirth, contractEndDate, active, totalPayment, paymentHistory } = body;
 
     const existing = await db.player.findUnique({ where: { id } });
     if (!existing) {
@@ -65,6 +67,13 @@ export async function PUT(
       joinDate: joinDate ? new Date(joinDate) : undefined,
       active: active !== undefined ? active : undefined,
     };
+    if (orari !== undefined) {
+      const parsedOrari = parsePlayerOrari(orari);
+      if (!parsedOrari.ok) {
+        return NextResponse.json({ error: getPlayersLang('sq').orariInvalid }, { status: 400 });
+      }
+      updateData.orari = parsedOrari.orari;
+    }
     if (dateOfBirth !== undefined) {
       updateData.dateOfBirth =
         dateOfBirth != null && String(dateOfBirth).trim() !== '' ? new Date(dateOfBirth) : null;

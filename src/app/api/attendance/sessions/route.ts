@@ -3,6 +3,8 @@ import { db } from '@/lib/db';
 import {
   getAttendanceDateKey,
   isValidAttendanceDateKey,
+  orariSessionTeamName,
+  parsePlayerOrari,
   sessionDateFromDateKey,
   validateAttendanceRecords,
   type AttendanceRecord,
@@ -31,22 +33,24 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const teamName = typeof body.teamName === 'string' ? body.teamName.trim() : '';
+    const parsedOrari = parsePlayerOrari(body.orari);
     const records = body.records as AttendanceRecord[] | undefined;
 
-    if (!teamName || !Array.isArray(records)) {
+    if (!parsedOrari.ok || parsedOrari.orari == null || !Array.isArray(records)) {
       return NextResponse.json({ error: 'Të dhënat nuk janë valide' }, { status: 400 });
     }
+    const orari = parsedOrari.orari;
+    const teamName = orariSessionTeamName(orari);
 
     const players = await db.player.findMany({
-      where: { active: true, team: teamName },
+      where: { active: true, orari },
       select: { id: true },
       orderBy: { name: 'asc' },
     });
     const rosterIds = players.map((p) => p.id);
 
     if (rosterIds.length === 0) {
-      return NextResponse.json({ error: 'Nuk ka lojtarë aktivë për këtë ekip' }, { status: 400 });
+      return NextResponse.json({ error: 'Nuk ka lojtarë aktivë për këtë orar' }, { status: 400 });
     }
 
     const validation = validateAttendanceRecords(rosterIds, records);
@@ -71,8 +75,8 @@ export async function POST(request: Request) {
 
     const session = await db.practiceAttendance.upsert({
       where: { teamName_dateKey: { teamName, dateKey } },
-      create: { teamName, dateKey, sessionDate, records },
-      update: { records, sessionDate },
+      create: { teamName, orari, dateKey, sessionDate, records },
+      update: { records, sessionDate, orari },
     });
 
     return NextResponse.json(mapAttendanceSession(session), { status: 201 });

@@ -3,6 +3,7 @@ import { parseAttendanceRecords } from '@/lib/attendance';
 export type PlayerMissedPractice = {
   sessionId: string;
   teamName: string;
+  orari: number | null;
   dateKey: string;
   sessionDate: string;
   recordedAt: string;
@@ -19,6 +20,7 @@ export type PlayerAttendanceSummaryMap = Record<string, PlayerAttendanceSummary>
 type SessionRow = {
   id: string;
   teamName: string;
+  orari?: number | null;
   dateKey: string;
   sessionDate: Date;
   updatedAt: Date;
@@ -41,6 +43,7 @@ export function buildPlayerAttendanceSummaryMap(sessions: SessionRow[]): PlayerA
         entry.misses.push({
           sessionId: session.id,
           teamName: session.teamName,
+          orari: session.orari === 1 || session.orari === 2 ? session.orari : null,
           dateKey: session.dateKey,
           sessionDate: session.sessionDate.toISOString(),
           recordedAt: session.updatedAt.toISOString(),

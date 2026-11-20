@@ -41,13 +41,17 @@ import {
 import { useIsMobile } from '@/hooks/use-mobile';
 import { getAttendanceLang } from '@/lang/attendance';
 import {
-  CLUB_TEAMS,
+  ORARI_VALUES,
+  compareTeams,
   getAttendanceDateKey,
   formatAttendanceDisplayDate,
   sessionDateFromDateKey,
+  isAttendanceOrari,
   type AttendanceRecord,
+  type Orari,
 } from '@/lib/attendance';
 import {
+  attendanceSessionTitle,
   formatSessionDateKey,
   formatSessionRecordedAt,
   type AttendanceSessionSummary,
@@ -75,7 +79,7 @@ type MobileStep = 'landing' | 'teams' | 'overwrite' | 'wizard' | 'success' | 'ed
 type WizardLayout = 'cards' | 'list';
 
 export type AttendanceFlowBootstrap = {
-  teamName: string;
+  orari: Orari;
   dateKey: string;
   sessionAt: string;
 };
@@ -87,6 +91,7 @@ type AttendanceTabProps = {
     photo: string | null;
     jerseyNumber: number | null;
     team: string | null;
+    orari?: number | null;
     active: boolean;
   }[];
   operationInProgress: boolean;
@@ -233,7 +238,7 @@ export function AttendanceTab({
   const [sessions, setSessions] = useState<AttendanceSessionSummary[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(true);
   const [mobileStep, setMobileStep] = useState<MobileStep>('landing');
-  const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
+  const [selectedOrari, setSelectedOrari] = useState<Orari | null>(null);
   const [roster, setRoster] = useState<RosterPlayer[]>([]);
   const [wizardIndex, setWizardIndex] = useState(0);
   const [wizardLayout, setWizardLayout] = useState<WizardLayout>('cards');
@@ -257,13 +262,12 @@ export function AttendanceTab({
     variant?: 'default' | 'destructive';
   }>({ open: false, title: '', description: '', onConfirm: () => {} });
 
-  const teamCounts = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const t of CLUB_TEAMS) m.set(t, 0);
+  const orariCounts = useMemo(() => {
+    const m = new Map<Orari, number>();
+    for (const orari of ORARI_VALUES) m.set(orari, 0);
     for (const p of players) {
-      if (!p.active || !p.team?.trim()) continue;
-      const t = p.team.trim();
-      m.set(t, (m.get(t) ?? 0) + 1);
+      if (!p.active || !isAttendanceOrari(p.orari)) continue;
+      m.set(p.orari, (m.get(p.orari) ?? 0) + 1);
     }
     return m;
   }, [players]);
@@ -294,12 +298,19 @@ export function AttendanceTab({
   const filteredSessions = useMemo(() => {
     const q = sessionSearch.trim().toLowerCase();
     return sessions.filter((s) => {
-      if (sessionTeamFilter !== 'all' && s.teamName !== sessionTeamFilter) return false;
+      if (sessionTeamFilter !== 'all') {
+        if (sessionTeamFilter === '1' || sessionTeamFilter === '2') {
+          if (s.orari !== Number(sessionTeamFilter)) return false;
+        } else if (isAttendanceOrari(s.orari) || s.teamName !== sessionTeamFilter) {
+          return false;
+        }
+      }
       if (!q) return true;
       const dateStr = formatSessionDateKey(s.dateKey).toLowerCase();
       const recorded = formatSessionRecordedAt(s.updatedAt).toLowerCase();
+      const title = attendanceSessionTitle(s).toLowerCase();
       return (
-        s.teamName.toLowerCase().includes(q) ||
+        title.includes(q) ||
         dateStr.includes(q) ||
         recorded.includes(q) ||
         s.dateKey.includes(q)
@@ -324,7 +335,7 @@ export function AttendanceTab({
 
   const resetMobileFlow = () => {
     backToMobileLanding();
-    setSelectedTeam(null);
+    setSelectedOrari(null);
     setRoster([]);
     setWizardIndex(0);
     setAttendanceByPlayer({});
@@ -350,14 +361,14 @@ export function AttendanceTab({
     setMobileStep('teams');
   };
 
-  const startTeamFlow = async (teamName: string, dateKey: string, sessionAt: string) => {
+  const startOrariFlow = async (orari: Orari, dateKey: string, sessionAt: string) => {
     setOperationInProgress(true);
     try {
       beginFlowForDate(dateKey, sessionAt);
       const [rosterRes, checkRes] = await Promise.all([
-        fetch(`/api/attendance/roster?teamName=${encodeURIComponent(teamName)}`),
+        fetch(`/api/attendance/roster?orari=${orari}`),
         fetch(
-          `/api/attendance/check?teamName=${encodeURIComponent(teamName)}&dateKey=${encodeURIComponent(dateKey)}`,
+          `/api/attendance/check?orari=${orari}&dateKey=${encodeURIComponent(dateKey)}`,
         ),
       ]);
       if (!rosterRes.ok || !checkRes.ok) throw new Error('load');
@@ -367,7 +378,7 @@ export function AttendanceTab({
         toast.error(L.emptyTeam);
         return;
       }
-      setSelectedTeam(teamName);
+      setSelectedOrari(orari);
       setRoster(rosterData.players);
       setWizardIndex(0);
       setAttendanceByPlayer({});
@@ -389,9 +400,9 @@ export function AttendanceTab({
 
   useEffect(() => {
     if (!flowBootstrap) return;
-    const { teamName, dateKey, sessionAt } = flowBootstrap;
+    const { orari, dateKey, sessionAt } = flowBootstrap;
     onFlowBootstrapConsumed();
-    void startTeamFlow(teamName, dateKey, sessionAt);
+    void startOrariFlow(orari, dateKey, sessionAt);
   }, [flowBootstrap, onFlowBootstrapConsumed]);
 
   const buildAttendanceRecords = useCallback(
@@ -454,14 +465,14 @@ export function AttendanceTab({
   );
 
   const submitAttendanceWithRecords = async (records: AttendanceRecord[]) => {
-    if (!selectedTeam) return;
+    if (!selectedOrari) return;
     setOperationInProgress(true);
     try {
       const res = await fetch('/api/attendance/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          teamName: selectedTeam,
+          orari: selectedOrari,
           records,
           dateKey: flowDateKey,
           sessionAt: flowSessionAt,
@@ -579,7 +590,7 @@ export function AttendanceTab({
     setConfirmDialog({
       open: true,
       title: L.confirmDeleteTitle,
-      description: L.confirmDeleteDescription(session.teamName, dateLabel),
+      description: L.confirmDeleteDescription(attendanceSessionTitle(session), dateLabel),
       variant: 'destructive',
       onConfirm: () => void deleteSessionById(session.id),
     });
@@ -614,16 +625,26 @@ export function AttendanceTab({
     }
   };
 
+  const selectedLabel = selectedOrari ? L.orariName(selectedOrari) : null;
+
+  const legacyTeamFilters = useMemo(() => {
+    const names = new Set<string>();
+    for (const s of sessions) {
+      if (!isAttendanceOrari(s.orari) && s.teamName) names.add(s.teamName);
+    }
+    return [...names].sort(compareTeams);
+  }, [sessions]);
+
   const flowDialogMeta = useMemo(() => {
     if (mobileStep === 'teams') {
       return { title: L.chooseTeam, description: L.attendanceForDate(flowDateDisplay) };
     }
-    if (mobileStep === 'overwrite' && selectedTeam) {
-      return { title: L.overwriteTitle, description: L.overwriteBody(selectedTeam, flowDateDisplay) };
+    if (mobileStep === 'overwrite' && selectedLabel) {
+      return { title: L.overwriteTitle, description: L.overwriteBody(selectedLabel, flowDateDisplay) };
     }
-    if (mobileStep === 'wizard' && selectedTeam && roster[wizardIndex]) {
+    if (mobileStep === 'wizard' && selectedLabel && roster[wizardIndex]) {
       return {
-        title: L.playerProgress(selectedTeam, wizardIndex + 1, roster.length),
+        title: L.playerProgress(selectedLabel, wizardIndex + 1, roster.length),
         description: roster[wizardIndex].name,
       };
     }
@@ -632,7 +653,7 @@ export function AttendanceTab({
     }
     if (mobileStep === 'editSession' && detail) {
       return {
-        title: L.detailTitle(detail.teamName, formatSessionDateKey(detail.dateKey)),
+        title: L.detailTitle(attendanceSessionTitle(detail), formatSessionDateKey(detail.dateKey)),
         description: L.detailRecorded(formatSessionRecordedAt(detail.updatedAt)),
       };
     }
@@ -640,27 +661,26 @@ export function AttendanceTab({
       return { title: L.todaySessionsTitle, description: L.loading };
     }
     return { title: L.startCta, description: L.pageDescription };
-  }, [mobileStep, selectedTeam, roster, wizardIndex, flowDateDisplay, detail]);
+  }, [mobileStep, selectedLabel, roster, wizardIndex, flowDateDisplay, detail]);
 
-  const teamListUi = (
+  const orariListUi = (
     <div className="space-y-2">
-      {CLUB_TEAMS.map((team) => {
-        const count = teamCounts.get(team) ?? 0;
+      {ORARI_VALUES.map((orari) => {
+        const count = orariCounts.get(orari) ?? 0;
         const disabled = count === 0;
+        const label = L.orariName(orari);
         return (
           <button
-            key={team}
+            key={orari}
             type="button"
             disabled={disabled || operationInProgress}
-            onClick={() =>
-              void startTeamFlow(team, flowDateKey, flowSessionAt)
-            }
+            onClick={() => void startOrariFlow(orari, flowDateKey, flowSessionAt)}
             className={cn(
               'flex w-full items-center justify-between rounded-lg border border-border bg-card p-4 text-left shadow-sm transition-colors min-h-[56px]',
               disabled ? 'cursor-not-allowed opacity-50' : 'hover:bg-accent/50',
             )}
           >
-            <span className="text-lg font-semibold text-foreground">{team}</span>
+            <span className="text-lg font-semibold text-foreground">{label}</span>
             <span className="flex items-center gap-2 text-sm text-muted-foreground">
               <Badge variant="secondary">{disabled ? L.emptyTeam : L.playersCount(count)}</Badge>
               <ChevronRight className="w-5 h-5 shrink-0" />
@@ -778,7 +798,7 @@ export function AttendanceTab({
     </div>
   );
 
-  const wizardBodyUi = selectedTeam && roster.length > 0 && (
+  const wizardBodyUi = selectedOrari && roster.length > 0 && (
     <div className="flex flex-col flex-1 min-h-0 gap-4 py-2">
       <div className="flex shrink-0 items-center gap-3">
         <Progress
@@ -817,7 +837,7 @@ export function AttendanceTab({
                 'hover:bg-accent/50 active:bg-accent/70',
               )}
             >
-              <span className="text-lg font-semibold text-foreground">{s.teamName}</span>
+              <span className="text-lg font-semibold text-foreground">{attendanceSessionTitle(s)}</span>
               <span className="flex items-center gap-2 text-sm text-muted-foreground shrink-0">
                 <Badge variant="secondary">
                   {s.presentCount}/{s.totalCount}
@@ -880,8 +900,8 @@ export function AttendanceTab({
       </div>
       <div className="rounded-lg bg-muted/50 dark:bg-gray-800 p-4 space-y-2 text-sm">
         <p>
-          <span className="text-muted-foreground">{L.successTeam}:</span>{' '}
-          <span className="font-medium text-foreground">{lastSaved.teamName}</span>
+          <span className="text-muted-foreground">{isAttendanceOrari(lastSaved.orari) ? L.successOrari : L.successTeam}:</span>{' '}
+          <span className="font-medium text-foreground">{attendanceSessionTitle(lastSaved)}</span>
         </p>
         <p>
           <span className="text-muted-foreground">{L.successDate}:</span>{' '}
@@ -913,7 +933,7 @@ export function AttendanceTab({
         ) : (
           <>
             <DialogHeader className="shrink-0 space-y-1 px-6 pt-6 pb-4 pr-12 text-left">
-              <DialogTitle>{L.detailTitle(detail.teamName, formatSessionDateKey(detail.dateKey))}</DialogTitle>
+              <DialogTitle>{L.detailTitle(attendanceSessionTitle(detail), formatSessionDateKey(detail.dateKey))}</DialogTitle>
               <DialogDescription>{L.detailRecorded(formatSessionRecordedAt(detail.updatedAt))}</DialogDescription>
             </DialogHeader>
             <div className="flex-1 min-h-0 overflow-y-auto px-6">
@@ -980,6 +1000,7 @@ export function AttendanceTab({
                   confirmDeleteSession({
                     id: detail.id,
                     teamName: detail.teamName,
+                    orari: detail.orari,
                     dateKey: detail.dateKey,
                     sessionDate: detail.sessionDate,
                     createdAt: detail.createdAt,
@@ -1043,19 +1064,19 @@ export function AttendanceTab({
                 <CardDescription>{flowDialogMeta.description}</CardDescription>
               </>
             )}
-            {mobileStep === 'overwrite' && selectedTeam && (
+            {mobileStep === 'overwrite' && selectedLabel && (
               <>
                 <CardTitle className="flex items-center gap-2">
                   <AlertTriangle className="w-5 h-5 text-amber-500" />
                   {L.overwriteTitle}
                 </CardTitle>
-                <CardDescription>{L.overwriteBody(selectedTeam, flowDateDisplay)}</CardDescription>
+                <CardDescription>{L.overwriteBody(selectedLabel, flowDateDisplay)}</CardDescription>
               </>
             )}
           </CardHeader>
           <CardContent className={MOBILE_CARD_CONTENT_CLASS}>
-            {mobileStep === 'teams' && teamListUi}
-            {mobileStep === 'overwrite' && selectedTeam && (
+            {mobileStep === 'teams' && orariListUi}
+            {mobileStep === 'overwrite' && selectedLabel && (
               <div className="flex flex-col gap-2">
                 <Button type="button" variant="outline" onClick={() => setMobileStep('teams')}>
                   {L.cancel}
@@ -1149,9 +1170,14 @@ export function AttendanceTab({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{L.filterAllTeams}</SelectItem>
-                {CLUB_TEAMS.map((t) => (
-                  <SelectItem key={t} value={t}>
-                    {t}
+                {ORARI_VALUES.map((orari) => (
+                  <SelectItem key={orari} value={String(orari)}>
+                    {L.orariName(orari)}
+                  </SelectItem>
+                ))}
+                {legacyTeamFilters.map((team) => (
+                  <SelectItem key={team} value={team}>
+                    {team}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -1184,7 +1210,7 @@ export function AttendanceTab({
                     onClick={() => openSessionDetail(s.id)}
                   >
                     <TableCell>{formatSessionDateKey(s.dateKey)}</TableCell>
-                    <TableCell className="font-medium">{s.teamName}</TableCell>
+                    <TableCell className="font-medium">{attendanceSessionTitle(s)}</TableCell>
                     <TableCell>
                       {s.presentCount}/{s.totalCount}
                     </TableCell>

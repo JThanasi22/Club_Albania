@@ -20,7 +20,7 @@ export type PracticeAttendancePdfRow = {
 };
 
 export type PracticeAttendancePdfInput = {
-  teamName: string;
+  groupLine: string;
   dateKey: string;
   recordedAt: string | Date;
   rows: PracticeAttendancePdfRow[];
@@ -213,7 +213,7 @@ export async function buildPracticeAttendancePdfBytes(input: PracticeAttendanceP
   const dateDisp = formatAttendanceDisplayDate(input.dateKey);
   const recordedDisp = formatAttendanceDateTime(input.recordedAt);
   const metaLines = [
-    `Ekipi: ${input.teamName}`,
+    input.groupLine,
     `Data e st\xEBrvitjes: ${dateDisp}`,
     `Regjistruar: ${recordedDisp}`,
   ];

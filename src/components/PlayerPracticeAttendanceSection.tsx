@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { formatAttendanceDateTime, formatAttendanceDisplayDate } from '@/lib/attendance';
+import { attendanceSessionTitle } from '@/lib/attendanceSession';
 import {
   getMissedPracticePercent,
   getMissedPracticeTier,
@@ -146,7 +147,7 @@ export function PlayerPracticeAttendanceSection({
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {L.missedPracticeRecorded(formatAttendanceDateTime(m.recordedAt))}
                     </p>
-                    <p className="text-xs text-muted-foreground">{m.teamName}</p>
+                    <p className="text-xs text-muted-foreground">{attendanceSessionTitle(m)}</p>
                   </li>
                 ))}
               </ul>

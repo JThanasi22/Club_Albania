@@ -15,6 +15,7 @@ export async function GET() {
       select: {
         id: true,
         teamName: true,
+        orari: true,
         dateKey: true,
         sessionDate: true,
         updatedAt: true,

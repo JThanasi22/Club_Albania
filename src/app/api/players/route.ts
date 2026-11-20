@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { parseContractEndDateInput } from '@/lib/contractEndDate';
 import { resolvePlayerTeam, teamForDateOfBirth } from '@/lib/ageGroups';
+import { parsePlayerOrari } from '@/lib/attendance';
+import { getPlayersLang } from '@/lang/players';
 import { duplicateIdNumberMessage, ensureIdNumberIndex, parseIdNumberInput } from '@/lib/playerIdNumber';
 
 // Moves automatic teams to the current season's age group and classifies players not yet checked.
@@ -53,7 +55,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { name, email, phone, idNumber, team, jerseyNumber, photo, joinDate, dateOfBirth, contractEndDate, active, totalPayment, registrationId } = body;
+    const { name, email, phone, idNumber, team, orari, jerseyNumber, photo, joinDate, dateOfBirth, contractEndDate, active, totalPayment, registrationId } = body;
 
     if (!name) {
       return NextResponse.json({ error: 'Emri është i detyrueshëm' }, { status: 400 });
@@ -84,6 +86,10 @@ export async function POST(request: Request) {
     if (parsedIdNumber) await ensureIdNumberIndex();
     const parsedDateOfBirth =
       dateOfBirth != null && String(dateOfBirth).trim() !== '' ? new Date(dateOfBirth) : null;
+    const parsedOrari = parsePlayerOrari(orari);
+    if (!parsedOrari.ok) {
+      return NextResponse.json({ error: getPlayersLang('sq').orariInvalid }, { status: 400 });
+    }
     const resolvedTeam = resolvePlayerTeam(team, parsedDateOfBirth);
     const player = await db.player.create({
       data: {
@@ -93,6 +99,7 @@ export async function POST(request: Request) {
         idNumber: parsedIdNumber,
         team: resolvedTeam.team,
         teamAuto: resolvedTeam.teamAuto,
+        orari: parsedOrari.orari,
         jerseyNumber: jerseyNumber ? parseInt(jerseyNumber) : null,
         photo: photo || null,
         joinDate: joinDate ? new Date(joinDate) : new Date(),

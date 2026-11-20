@@ -2,6 +2,27 @@ export const CLUB_TEAMS = ['U20', 'U18', 'U16', 'U14', 'U12', 'U10'] as const;
 
 export type ClubTeam = (typeof CLUB_TEAMS)[number];
 
+export const ORARI_VALUES = [1, 2] as const;
+
+export type Orari = (typeof ORARI_VALUES)[number];
+
+export function isAttendanceOrari(value: unknown): value is Orari {
+  return value === 1 || value === 2;
+}
+
+export function parsePlayerOrari(value: unknown): { ok: true; orari: Orari | null } | { ok: false } {
+  if (value === null || value === undefined || value === '' || value === 'none') {
+    return { ok: true, orari: null };
+  }
+  if (value === 1 || value === '1') return { ok: true, orari: 1 };
+  if (value === 2 || value === '2') return { ok: true, orari: 2 };
+  return { ok: false };
+}
+
+export function orariSessionTeamName(orari: Orari): string {
+  return `orari:${orari}`;
+}
+
 export type AttendanceRecord = { playerId: string; present: boolean };
 
 const TIRANE_TZ = 'Europe/Tirane';

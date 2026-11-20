@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { formatAttendanceDisplayDate } from '@/lib/attendance';
+import { attendanceSessionTitle } from '@/lib/attendanceSession';
+import { getAttendanceLang } from '@/lang/attendance';
 import {
   getMissedPracticePercent,
   getMissedPracticeTier,
@@ -624,7 +626,7 @@ export async function buildPlayerFinalReportPdfBytes(input: PlayerFinalReportPdf
         borderWidth: 1,
       });
       page.drawText('Data', { x: margin + 10, y: missHeaderBottom + 8, size: 10, font: fontBold, color: rgb(0.2, 0.2, 0.2) });
-      page.drawText('Ekipi', { x: margin + 120, y: missHeaderBottom + 8, size: 10, font: fontBold, color: rgb(0.2, 0.2, 0.2) });
+      page.drawText(getAttendanceLang('sq').colTeam, { x: margin + 120, y: missHeaderBottom + 8, size: 10, font: fontBold, color: rgb(0.2, 0.2, 0.2) });
       cursor = missHeaderBottom;
 
       const missRowFits = (nextBottom: number) => nextBottom >= margin + 90;
@@ -654,7 +656,7 @@ export async function buildPlayerFinalReportPdfBytes(input: PlayerFinalReportPdf
             borderWidth: 1,
           });
           page.drawText('Data', { x: margin + 10, y: hb + 8, size: 10, font: fontBold, color: rgb(0.2, 0.2, 0.2) });
-          page.drawText('Ekipi', { x: margin + 120, y: hb + 8, size: 10, font: fontBold, color: rgb(0.2, 0.2, 0.2) });
+          page.drawText(getAttendanceLang('sq').colTeam, { x: margin + 120, y: hb + 8, size: 10, font: fontBold, color: rgb(0.2, 0.2, 0.2) });
           cursor = hb;
         }
         const rb = cursor - TABLE_ROW_H;
@@ -674,7 +676,7 @@ export async function buildPlayerFinalReportPdfBytes(input: PlayerFinalReportPdf
           color: LIGHT_BORDER,
         });
         const dateStr = formatAttendanceDisplayDate(m.dateKey);
-        const teamStr = String(m.teamName).normalize('NFC');
+        const teamStr = attendanceSessionTitle(m).normalize('NFC');
         page.drawText(dateStr, { x: margin + 10, y: rb + 7, size: 10, font, color: rgb(0.1, 0.1, 0.1) });
         page.drawText(teamStr, {
           x: margin + 120,
