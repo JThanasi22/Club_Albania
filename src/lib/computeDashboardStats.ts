@@ -117,7 +117,7 @@ export async function computeDashboardStats(season: SeasonRange): Promise<Dashbo
   let currentMonthCollected = 0;
 
   for (const p of players) {
-    if (p.jerseyNumber === 1) continue;
+    if (!p.active || p.jerseyNumber === 1) continue;
     const total = Number(p.totalPayment) || 0;
     const history = filterPaymentHistoryBySeason(
       (p.paymentHistory as PaymentEntry[] | null) ?? [],
