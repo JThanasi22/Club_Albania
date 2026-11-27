@@ -2,12 +2,18 @@ export const CLUB_TEAMS = ['U20', 'U18', 'U16', 'U14', 'U12', 'U10'] as const;
 
 export type ClubTeam = (typeof CLUB_TEAMS)[number];
 
-export const ORARI_VALUES = [1, 2] as const;
+export const ORARI_VALUES = [1, 2, 3] as const;
 
 export type Orari = (typeof ORARI_VALUES)[number];
 
 export function isAttendanceOrari(value: unknown): value is Orari {
-  return value === 1 || value === 2;
+  return value === 1 || value === 2 || value === 3;
+}
+
+export function orariCode(orari: Orari): '1' | '2A' | '2B' {
+  if (orari === 2) return '2A';
+  if (orari === 3) return '2B';
+  return '1';
 }
 
 export function parsePlayerOrari(value: unknown): { ok: true; orari: Orari | null } | { ok: false } {
@@ -16,6 +22,7 @@ export function parsePlayerOrari(value: unknown): { ok: true; orari: Orari | nul
   }
   if (value === 1 || value === '1') return { ok: true, orari: 1 };
   if (value === 2 || value === '2') return { ok: true, orari: 2 };
+  if (value === 3 || value === '3') return { ok: true, orari: 3 };
   return { ok: false };
 }
 

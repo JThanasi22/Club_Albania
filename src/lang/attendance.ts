@@ -1,3 +1,9 @@
+import { isAttendanceOrari, orariCode } from '@/lib/attendance';
+
+function orariTitle(prefix: string, n: number): string {
+  return `${prefix} ${isAttendanceOrari(n) ? orariCode(n) : n}`;
+}
+
 const sq = {
   tabShort: 'Prezenca',
   pageTitle: 'Prezenca në stërvitje',
@@ -6,7 +12,7 @@ const sq = {
   historyTitle: 'Historiku i prezencës',
   back: 'Kthehu',
   chooseTeam: 'Zgjidhni orarin',
-  orariName: (n: number) => `Orari ${n}`,
+  orariName: (n: number) => orariTitle('Orari', n),
   successOrari: 'Orari',
   pdfTeamLine: (team: string) => `Ekipi: ${team}`,
   attendanceForDate: (date: string) => `Prezenca për datën: ${date}`,
@@ -96,7 +102,7 @@ const en = {
   historyTitle: 'Attendance history',
   back: 'Back',
   chooseTeam: 'Choose schedule',
-  orariName: (n: number) => `Schedule ${n}`,
+  orariName: (n: number) => orariTitle('Schedule', n),
   successOrari: 'Schedule',
   pdfTeamLine: (team: string) => `Team: ${team}`,
   attendanceForDate: (date: string) => `Attendance for: ${date}`,
