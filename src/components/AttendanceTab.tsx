@@ -731,27 +731,31 @@ export function AttendanceTab({
           </div>
         </motion.div>
       </div>
-      <div className="flex shrink-0 flex-col gap-2">
-        <Button
+      <div className="flex shrink-0 items-start justify-between px-4 pb-2">
+        <button
           type="button"
-          size="lg"
-          className="w-full"
-          disabled={operationInProgress || wizardCardExiting}
-          onClick={() => onMarkPlayer(true)}
-        >
-          <CheckCircle2 className="w-5 h-5" />
-          {L.present}
-        </Button>
-        <Button
-          type="button"
-          size="lg"
-          variant="outline"
-          className="w-full"
           disabled={operationInProgress || wizardCardExiting}
           onClick={() => onMarkPlayer(false)}
+          aria-label={L.absent}
+          className="flex flex-col items-center gap-2 disabled:opacity-50"
         >
-          {L.absent}
-        </Button>
+          <span className="flex h-24 w-24 items-center justify-center rounded-full bg-red-600 text-white shadow-sm transition-transform active:scale-95">
+            <X className="h-10 w-10 stroke-[3]" />
+          </span>
+          <span className="text-sm font-medium text-foreground">{L.absent}</span>
+        </button>
+        <button
+          type="button"
+          disabled={operationInProgress || wizardCardExiting}
+          onClick={() => onMarkPlayer(true)}
+          aria-label={L.present}
+          className="flex flex-col items-center gap-2 disabled:opacity-50"
+        >
+          <span className="flex h-24 w-24 items-center justify-center rounded-full bg-green-600 text-white shadow-sm transition-transform active:scale-95">
+            <Check className="h-10 w-10 stroke-[3]" />
+          </span>
+          <span className="text-sm font-medium text-foreground">{L.present}</span>
+        </button>
       </div>
     </div>
   );
